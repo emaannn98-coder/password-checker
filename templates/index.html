@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Check password strength with a machine-learning classifier.">
+  <title>PassGuard — Password Strength Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="PassGuard home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5 4.5 5.8v5.1c0 4.8 3.1 9.2 7.5 10.6 4.4-1.4 7.5-5.8 7.5-10.6V5.8L12 2.5Z"/><path d="m8.8 12 2.1 2.1 4.5-4.6"/></svg></span>
+        <span>PassGuard</span>
+      </a>
+      <span class="model-badge"><i></i> ML model online</span>
+    </header>
+
+    <main class="dashboard">
+      <section class="intro-panel" aria-labelledby="page-title">
+        <span class="eyebrow">Password intelligence</span>
+        <h1 id="page-title">How strong is your <span>password?</span></h1>
+        <p class="intro-copy">Get an instant strength assessment powered by a Random Forest machine-learning model.</p>
+        <div class="privacy-note">
+          <span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10M12 14v2"/></svg></span>
+          <div><strong>Your privacy matters</strong><p>Your password is analyzed for this check and is never stored by this application.</p></div>
+        </div>
+        <div class="steps" aria-label="How it works">
+          <div class="step"><span>01</span><p><strong>Enter</strong>Your password</p></div>
+          <div class="step"><span>02</span><p><strong>Analyze</strong>Eight key signals</p></div>
+          <div class="step"><span>03</span><p><strong>Improve</strong>With clear insight</p></div>
+        </div>
+      </section>
+
+      <section class="checker-card" aria-labelledby="checker-title">
+        <div class="card-heading">
+          <div><span class="section-label">Strength analysis</span><h2 id="checker-title">Test your password</h2></div>
+          <span class="spark-icon" aria-hidden="true">✦</span>
+        </div>
+        <form id="pwForm" novalidate>
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+            <input type="password" id="password" placeholder="Enter a password to analyze" autocomplete="new-password" required aria-describedby="input-help error">
+            <button type="button" id="toggle" class="toggle-btn" aria-label="Show password" aria-pressed="false">
+              <svg class="eye-open" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+              <svg class="eye-closed" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-2.2 2.8M6.2 6.2C3.8 8 2.5 12 2.5 12s3.5 6 9.5 6a9.5 9.5 0 0 0 3.1-.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button>
+          </div>
+          <div id="input-help" class="input-meta"><span>Use a mix of character types</span><span id="charCount">0 characters</span></div>
+          <button type="submit" class="check-btn"><span class="btn-text">Analyze password</span><span class="spinner" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M14 7l5 5-5 5"/></svg></button>
+        </form>
+        <p id="error" class="error" role="alert"></p>
+        <section id="result" class="result hidden" aria-live="polite">
+          <div class="result-summary">
+            <div><span class="section-label">Model assessment</span><p id="strength" class="strength"></p></div>
+            <span id="confidence" class="confidence"></span>
+          </div>
+          <div class="bar" aria-hidden="true"><div id="barFill"></div></div>
+          <p class="feature-title">Password composition</p>
+          <div class="features">
+            <div><span id="f-Length">0</span><small>Length</small></div><div><span id="f-Uppercase">0</span><small>Uppercase</small></div><div><span id="f-Lowercase">0</span><small>Lowercase</small></div><div><span id="f-Digits">0</span><small>Digits</small></div><div><span id="f-Special">0</span><small>Special</small></div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <footer><span>Built with Random Forest</span><span>•</span><span>Machine Learning Assignment</span></footer>
+  </div>
+
+  <script>
+    const form = document.getElementById("pwForm");
+    const input = document.getElementById("password");
+    const toggle = document.getElementById("toggle");
+    const error = document.getElementById("error");
+    const result = document.getElementById("result");
+    const submitButton = form.querySelector(".check-btn");
+    const charCount = document.getElementById("charCount");
+
+    input.addEventListener("input", () => {
+      const count = input.value.length;
+      charCount.textContent = `${count} ${count === 1 ? "character" : "characters"}`;
+      error.textContent = "";
+    });
+    toggle.addEventListener("click", () => {
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      toggle.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+      toggle.setAttribute("aria-pressed", String(isHidden));
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault(); error.textContent = "";
+      if (!input.value) { error.textContent = "Please enter a password before running the analysis."; input.focus(); return; }
+      submitButton.classList.add("loading"); submitButton.disabled = true;
+      try {
+        const response = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: input.value }) });
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || "The analysis could not be completed.");
+        result.className = `result ${data.strength.toLowerCase()}`;
+        document.getElementById("strength").textContent = `${data.strength} password`;
+        document.getElementById("confidence").textContent = `${data.confidence}% confidence`;
+        for (const [name, value] of Object.entries(data.features)) { const feature = document.getElementById(`f-${name}`); if (feature) feature.textContent = value; }
+      } catch (err) { result.classList.add("hidden"); error.textContent = err.message || "Something went wrong. Please try again."; }
+      finally { submitButton.classList.remove("loading"); submitButton.disabled = false; }
+    });
+  </script>
+</body>
+</html>
